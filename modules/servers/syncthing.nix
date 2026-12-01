@@ -16,6 +16,7 @@
             my.servers.servers.syncthing = rec {
                 port = 8384;
                 user = "syncthing";
+                group = "syncthing";
                 host = "localhost";
                 openFirewall = false;
                 reverseProxy = {

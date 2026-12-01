@@ -7,7 +7,7 @@
             my.servers.servers.seerr = {
                 port = 5055;
                 user = "seerr";
-                group = null;
+                group = "seerr";
                 reverseProxy = {
                     enable = true;
                 };

@@ -39,9 +39,29 @@
                     };
             };
         };
-        config = {
+        config = let
+            serversCfg = config.my.servers;
+        in {
             networking.firewall.allowedUDPPorts = lib.optional cfg.openFirewall 53;
             networking.firewall.allowedTCPPorts = lib.optional cfg.openFirewall 53;
+
+            my.servers.serverOptions = {config, ...}: {
+                dns = {
+                    enable = lib.mkEnableOption "Whether to list DNS subdomain entries pointing at this device for the server.";
+                    subdomain = lib.mkOption {
+                        type = lib.types.str;
+                        description = "The subdomain to assign";
+                        default = config.name;
+                    };
+                    domains = lib.mkOption {
+                        type = with lib.types; listOf str;
+                        default = map (hostname: "${config.dns.subdomain}.${hostname}") serversCfg.publicHostNames;
+                        description = "The virtual hostnames to reverse proxy.";
+                    };
+                };
+            };
+            # assertions = lib.concatMap (server: [
+            # ]) (lib.attrValues cfg.servers);
         };
     };
 }

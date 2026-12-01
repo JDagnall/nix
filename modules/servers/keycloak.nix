@@ -8,6 +8,8 @@
         imports = with self.modules.nixos; [servers sops reverseProxy];
         config = let
             # cfg= config.my.servers.keycloak;
+            hostnames = config.my.servers.publicHostNames;
+            keycloakHostname = "keycloak.${lib.head hostnames}";
             serverCfg = config.my.servers.servers.keycloak;
             # keycloak recommends stripping these headers for security measures as
             # it is a security platform.
@@ -59,6 +61,12 @@
                     };
                 };
             };
+            assertions = [
+                {
+                    assertion = (lib.lists.length hostnames) == 1;
+                    message = "Unfortunately keycloak does not play nicely with multiple hostnames/domains. Only one may be specified";
+                }
+            ];
             sops.secrets = let
                 host = config.networking.hostName;
                 secretCfg = {sopsFile = "${inputs.secrets}/${host}/keycloak.yaml";};
@@ -67,7 +75,8 @@
                 "keycloak/SSLCert" =
                     secretCfg
                     // {
-                        mode = "0440";
+                        # can be world readable it is a certificate
+                        mode = "0444";
                         # needs to be accessible by the reverse proxy
                         group = config.my.servers.reverseProxy.group;
                     };
@@ -79,9 +88,7 @@
                 # themes = {} ;
                 # plugins = {};
                 settings = {
-                    # TODO: this sucks obviously you should be able to specify
-                    # multiple hostnames so this is a very bandaid soloution
-                    hostname = "keycloak.${lib.head config.my.servers.publicHostNames}";
+                    hostname = "${keycloakHostname}";
                     http-host = serverCfg.host; # only listen on localhost
                     http-port = 12057; # random high port, not using http
                     # https-host = serverCfg.host;

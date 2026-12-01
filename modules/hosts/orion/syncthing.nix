@@ -9,9 +9,9 @@
     # TODO: putting this here for now, would need a general or common place to put this?
     galaxyDeviceSettings = {
         my.services.syncthing.devices.galaxy = {
-            id = "NYORDT7-6IUBNB6-7DGXYQA-TK2TZLW-YJYDBOK-E3PISCB-PIHPSAA-EQI7VQI";
+            id = "RQMG6HK-AW6IFSJ-FTC5G5G-TMZP3UQ-Q4VPVNR-SPVIT7X-TRSGIJT-VF7WNAA";
             connectOverTailscale = true;
-            tailscaleHostName = "samsung-s10e";
+            tailscaleHostName = "galaxy";
         };
     };
 in {

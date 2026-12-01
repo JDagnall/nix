@@ -58,8 +58,8 @@
         in {
             environment.etc = lib.mergeAttrsList (web_file_links ++ icon_links ++ [iconDetailsJSONLink]);
             my.servers.proxy.caddy.extraHandlers = [
-                (hostname: ''
-                    @dashboard host ${hostname}
+                ({hostName, ...}: ''
+                    @dashboard host ${hostName}
                     handle @dashboard {
                         root /etc/caddy/www
                         templates {

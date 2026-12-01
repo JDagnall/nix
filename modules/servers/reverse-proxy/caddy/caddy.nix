@@ -18,7 +18,7 @@
         # relative to /etc
     in {
         key = "my/nixos/caddy";
-        imports = with self.modules.nixos; [servers reverseProxy sops];
+        imports = with self.modules.nixos; [servers reverseProxy sops serverAuthInterface];
         options.my = {
             servers.proxy.caddy = {
                 email = lib.mkOption {
@@ -41,22 +41,36 @@
                     '';
                     default = {};
                 };
-                extraHandlers = lib.mkOption {
-                    description = ''
-                        Functions that take a hostname and return a caddy handler
-                        in the form of a string. Will be added to all virtualhosts
-                        in `config.my.servers.publicHostNames`. If the handler is
-                        only for specific hostnames, add a check and return "" if
-                        the hostname does not match.
-                    '';
-                    type = with lib.types; listOf (functionTo str);
-                    default = [];
-                };
+                extraHandlers = let
+                    # this type is necesary as it only accepts one definition
+                    # and thus does not strip `mkOrder` on merge
+                    handlerFn = lib.mkOptionType {
+                        name = "handlerFn";
+                        description = "Returns a string representing a caddy handler.";
+                        check = lib.isFunction;
+                        merge = lib.mergeOneOption;
+                    };
+                in
+                    lib.mkOption {
+                        description = ''
+                            Functions that take a hostname and return a caddy handler
+                            in the form of a string. Will be added to all virtualhosts
+                            in `config.my.servers.publicHostNames`. If the handler is
+                            only for specific hostnames, add a check and return "" if
+                            the hostname does not match.
+                        '';
+                        type = with lib.types; listOf handlerFn;
+                        default = [];
+                    };
             };
         };
         config = {
-            my.servers.reverseProxy.type = "caddy";
-            users.users."caddy".extraGroups = [config.my.servers.reverseProxy.group];
+            my.servers.reverseProxy = {
+                type = "caddy";
+                host = "localhost";
+                port = 443;
+                group = "caddy";
+            };
 
             sops.secrets = let
                 host = config.networking.hostName;
@@ -110,9 +124,15 @@
                             tls_trusted_ca_certs ${server.reverseProxy.SSLCert}
                         }
                     '';
-                    mkServerSubdomain = server: hostname: ''
-                        @${server.name} host ${server.name}.${hostname}
+                    forwardAuthEnabled = server: hostName:
+                        (config.my.servers.auth.enabled)
+                        && (server.auth.forwardAuth.enable or false)
+                        && (lib.elem hostName (server.auth.forwardAuth.hostNames or []));
+                    mkForwardAuth = config.my.servers.auth.caddyForwardAuthHandler or null;
+                    mkServerHandler = server: hostName: ''
+                        @${server.name} host ${server.dns.subdomain}.${hostName}
                         handle @${server.name} {
+                            ${lib.optionalString (forwardAuthEnabled server hostName) (mkForwardAuth {inherit hostName server;})}
                             reverse_proxy ${
                             if server.reverseProxy.useSSL
                             then "https://"
@@ -129,21 +149,66 @@
                             ${TLSCfg}
                         }
                     '';
-                    mkHostname = hostname: {
-                        extraConfig = ''
-                            ${lib.optionalString (cfg.hostNameTLSConfig ? ${hostname}) (mkTLSBlock cfg.hostNameTLSConfig.${hostname})}
-                            ${lib.concatStringsSep "\n" (map (server: mkServerSubdomain server hostname) activeSubdomainServers)}
-                            ${lib.concatMapStringsSep "\n" (handler: handler hostname) cfg.extraHandlers}
-                            handle {
-                                abort
-                            }
-                        '';
-                        serverAliases = [hostname]; # the actual hostname without the wildcard. Is important for TLS
+                    mkHostname = hostName: let
+                        servers = lib.filter (server: (lib.lists.elem hostName server.reverseProxy.hostNames)) activeSubdomainServers;
+                    in {
+                        # this is a lines type, so I can user mkOrder to decide the handlers
+                        # order which can be important in caddy files
+                        extraConfig = lib.mkMerge ([
+                            # wants to go somewhere at the bottom because it is the fallthrough case
+                            (lib.mkOrder 1500
+                            ''
+                                handle {
+                                    abort
+                                }
+                            '')
+                        ]
+                        # make the server handlers, these have default prio
+                        ++ (map (server: mkServerHandler server hostName) servers)
+                        # extra handlers can set their prio in the function
+                        ++ (map (handler: handler {inherit hostName;}) cfg.extraHandlers)
+                        # tls config goes near or a the top
+                        ++ (
+                            lib.optional
+                            (cfg.hostNameTLSConfig ? ${hostName})
+                            (lib.mkOrder 500 (mkTLSBlock cfg.hostNameTLSConfig.${hostName}))
+                        ));
+                        serverAliases = [hostName]; # the actual hostname without the wildcard. Is important for TLS
                     };
                 in
                     lib.genAttrs' config.my.servers.publicHostNames
-                    (hostname: lib.nameValuePair "*.${hostname}" (mkHostname hostname));
+                    (hostName: lib.nameValuePair "*.${hostName}" (mkHostname hostName));
             };
+        };
+    };
+
+    # the way caddy handles authentication providers is to use the `forward_auth`
+    # directive this can be tacked at the top of handlers
+    flake.modules.nixos.serverAuth = {config, ...}: {
+        key = "my/nixos/server-auth/caddy";
+        imports = with self.modules.nixos; [servers];
+        options = {
+            my.servers.auth = {
+                caddyForwardAuthHandler = lib.mkOption {
+                    default = null;
+                    type = with lib.types; nullOr (functionTo str);
+                    description = ''
+                        A function to create a forward_auth directive inside
+                        a handler. Will place the directive at the top of the
+                        handler. Function will be passed at least the server name.
+                    '';
+                };
+            };
+        };
+        config = let
+            cfg = config.my.servers.auth;
+        in {
+            assertions = [
+                {
+                    assertion = (cfg.type != null) -> (cfg.caddyForwardAuthHandler != null);
+                    message = "A Handler forward auth function must be specified if a authentication provider is set.";
+                }
+            ];
         };
     };
 }

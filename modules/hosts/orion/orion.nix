@@ -17,36 +17,13 @@
             pia-tools
             minecraft-servers
 
-            # servers
-            keycloak
-            scrutiny
-            jellyfin
-            qbittorrent
-            sonarr
-            radarr
-            prowlarr
-            flaresolverr
-            seerr
-            immich
-            nextcloud
-            collabora
-
             # USERS
             orion-james
         ];
         config = {
-            # make services rely on the DAS mounts they need
-            systemd.services = {
-                immich.wants = ["raid-immich.mount"];
-                jellyfin.wants = ["raid-media.mount"];
-                sonarr.wants = ["raid-media.mount"];
-                radarr.wants = ["raid-media.mount"];
-                # nextcloud.wants = [];
-            };
             # my config options
             my = {
                 hardware.device.profile = "headless";
-                hardware.gpu.type = "nvidia";
                 services = {
                     tailscale = {
                         interfacePatch = true;
@@ -54,14 +31,6 @@
                     };
                     vpn.torrentCon.portForward = true;
                 };
-                servers = {
-                    immich.dataDir = "/raid/immich";
-                    nextcloud = {
-                        dataDir = "/raid/nextcloud";
-                    };
-                };
-
-                # TODO: should maybe go in user config
                 gaming.minecraft-servers = {
                     "26.2" = true;
                 };
