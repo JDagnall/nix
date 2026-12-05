@@ -117,7 +117,7 @@
                 # logDir = ;
                 # settings = {};
                 virtualHosts = let
-                    activeSubdomainServers = lib.filter (x: x.reverseProxy.enable && x.dns.enable) (lib.attrValues config.my.servers.servers);
+                    activeSubdomainServers = lib.filter (x: x.reverseProxy.enable) (lib.attrValues config.my.servers.servers);
                     mkServerSSL = server: ''
                         transport http {
                             tls

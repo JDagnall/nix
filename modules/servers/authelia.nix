@@ -6,7 +6,7 @@
 }: {
     flake.modules.nixos.authelia = {config, ...}: let
     in {
-        imports = with self.modules.nixos; [servers sops lldap];
+        imports = with self.modules.nixos; [servers sops lldap smtpInterface];
         options = {
             my.servers.authelia = {
                 instanceName = lib.mkOption {
@@ -20,6 +20,14 @@
             cfg = config.my.servers.authelia;
             serverCfg = config.my.servers.servers.authelia;
             lldapServerCfg = config.my.servers.servers.lldap;
+            smtpCfg = config.my.services.smtp;
+            # require TLS for emails as their are gonna be OTP in there
+            # although authelia does not allow us to specify a SSL cert here
+            # so it will need to be added to the system trust store
+            smtpEnabled =
+                smtpCfg.enabled
+                && ((smtpCfg.address or null) != null)
+                && ((smtpCfg.SSLCert or null) != null);
             # reverseProxyEnabled = config.my.servers.reverseProxy.enable or false;
             instance = "authelia-${cfg.instanceName}";
         in {
@@ -119,6 +127,27 @@
                     "postgresql.service"
                 ];
             };
+            # cannot specify to trust certs other than to add it to the system
+            # trust store
+            systemd.tmpfiles.settings."10-${instance}-needed-certs" =
+                {
+                    "/etc/ssl/certs/lldap.crt" = {
+                        # symlink command
+                        "L+" = {
+                            mode = "0444";
+                            argument = lldapServerCfg.reverseProxy.SSLCert;
+                        };
+                    };
+                }
+                // lib.optionalAttrs smtpEnabled {
+                    "/etc/ssl/certs/localSmtp.crt" = {
+                        # symlink command
+                        "L+" = {
+                            argument = smtpCfg.SSLCert;
+                            mode = "0444";
+                        };
+                    };
+                };
 
             # auth backend
             services.authelia.instances."${cfg.instanceName}" = {
@@ -182,11 +211,12 @@
                             disable = false;
                         };
                         ldap = rec {
-                            address = "ldap://${lldapServerCfg.ldapHost}:${toString lldapServerCfg.ldapPort}";
+                            address = "ldaps://${lldapServerCfg.ldapHost}:${toString lldapServerCfg.ldapsPort}";
                             implementation = "lldap";
                             base_dn = lldapServerCfg.ldapBaseDN;
                             user = "UID=${serverCfg.user},OU=people,${base_dn}";
                             password = "{{ secret \"${config.sops.secrets."${instance}/lldapPass".path}\" }}";
+                            # start_tls = true;
                         };
                         # supposedly this is only for dev environments
                         # file = {};
@@ -246,23 +276,17 @@
                     notifier = {
                         disable_startup_check = false;
                         # useless
-                        filesystem = {
+                        filesystem = lib.mkIf (!smtpEnabled) {
                             filename = "/var/lib/${instance}/notifications.txt";
                         };
-                        # smtp = {
-                        #     address = "";
-                        #     username = "";
-                        #     password = "";
-                        #     sender = "Authelia <admin@example.com>";
-                        #     identifier = "localhost";
-                        #     subject = "[Authelia] {title}";
-                        #     disable_require_tls = false;
-                        #     disable_html_emails = false;
-                        #     tls = {
-                        #         server_name = "";
-                        #         skip_verify = false;
-                        #     };
-                        # };
+                        smtp = lib.optionalAttrs smtpEnabled {
+                            address = smtpCfg.address;
+                            sender = "Authelia <authelia@${smtpCfg.domain}>";
+                            # identifier = "localhost";
+                            subject = "[Authelia] {title}";
+                            disable_require_tls = false;
+                            disable_html_emails = false;
+                        };
                     };
                     # identity_providers = {
                     #     oidc = {

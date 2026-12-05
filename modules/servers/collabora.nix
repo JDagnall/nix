@@ -24,6 +24,7 @@
                 port = 9980;
                 user = "collabora";
                 group = "collabora";
+                dns.enable = true;
                 reverseProxy = {
                     enable = true;
                 };

@@ -1,5 +1,15 @@
 const host = "{{.Host}}";
 
+// different groups headers for different forward auths
+const remoteGroups = '{{ .Req.Header.Get "Remote-Groups" }}'
+  .split(",")
+  .filter(Boolean);
+const xAuthGroups = '{{ .Req.Header.Get "X-Auth-Request-Groups" }}'
+  .split(",")
+  .filter(Boolean);
+
+const groups = [].concat(remoteGroups, xAuthGroups);
+
 // first test if a subpath exists, if not try a subdomain
 // TODO: this should probably be specified in the json
 function getServerURL(serverName) {
@@ -11,6 +21,17 @@ function getServerURL(serverName) {
 }
 
 function makeServerIcon(server) {
+  if (!server.domains.includes(host)) {
+    // server is not forwarded on this host
+    return null;
+  }
+  if (
+    server.hasOwnProperty("accessLevel") &&
+    !groups.includes(server.accessLevel)
+  ) {
+    // user cannot access this server, either at this domain or with current ACLs
+    return null;
+  }
   const button = document.createElement("div");
   button.onclick = (_) => {
     location.href = getServerURL(server.name);
@@ -43,7 +64,10 @@ function createIcons(icons) {
   }
   const container = document.getElementById("serviceContainer");
   for (const server of Object.values(icons)) {
-    container.appendChild(makeServerIcon(server));
+    let icon = makeServerIcon(server);
+    if (icon != null) {
+      container.appendChild(icon);
+    }
   }
 }
 

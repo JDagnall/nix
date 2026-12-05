@@ -10,7 +10,7 @@
     flake.modules.nixos.msmtp = {config, ...}: let
         cfg = config.my.services.msmtp;
     in {
-        imports = with self.modules.nixos; [sops];
+        imports = with self.modules.nixos; [sops smtp];
         options = {
             my.services.msmtp = {
                 # TODO: this is all pretty bad and I don't even really want to use msmtp anyway
@@ -47,8 +47,7 @@
                 };
                 defaultAccount = lib.mkOption {
                     description = "The attr name of the account to be used as the default.";
-                    type = with lib.types; nullOr str;
-                    default = null;
+                    type = lib.types.str;
                 };
                 defaultAlias = lib.mkOption {
                     description = "The forwarding address for all local email addresses, not aliased.";
@@ -95,6 +94,11 @@
             };
         };
         config = {
+            my.services.smtp = {
+                type = "msmtp";
+                sendMail = true;
+                group = "msmtp"; # has to be msmtp
+            };
             users.groups."msmtp" = {};
             # add users /services to the 'msmtp' group to give them access
             sops.secrets = let

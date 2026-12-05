@@ -4,9 +4,15 @@
     inputs,
     ...
 }: {
-    flake.modules.nixos.orion = {pkgs, ...}: let
+    flake.modules.nixos.orion = {
+        pkgs,
+        config,
+        ...
+    }: let
     in {
-        imports = with self.modules.nixos; [inputs.disko.nixosModules.disko msmtp];
+        # importing smtp just insures that there is a smtp server.
+        # else it will error
+        imports = with self.modules.nixos; [inputs.disko.nixosModules.disko smtp];
         config = let
             disks = {
                 sas1 = {
@@ -28,27 +34,21 @@
                     id = "wwn-0x500003992b701242";
                 };
             };
+            # sendmail when overwritten by a module is created using `security.wrappers`
+            # and the`services.mail.sendmailSetuidWrapper` option resulting the below wrapper
+            sendmailWrapper = "${config.security.wrapperDir}/${config.services.mail.sendmailSetuidWrapper.program}";
         in {
+            assertions = [
+                {
+                    assertion = config.my.services.smtp.sendMail;
+                    message = "ZED and smartd require sendmail to be configured for smtp";
+                }
+            ];
             boot.supportedFilesystems = {zfs = true;};
             boot.zfs = {
                 forceImportRoot = false;
             };
-            my = {
-                services.msmtp = {
-                    accounts = {
-                        gmail = {
-                            host = "smtp.gmail.com";
-                            auth = true;
-                            user = "james.t.dagnall";
-                            from = "james.t.dagnall@gmail.com";
-                        };
-                    };
-                    defaultAccount = "gmail";
-                    defaultAlias = {
-                        to = "james.t.dagnall@gmail.com";
-                    };
-                };
-            };
+            my = {};
             # overriding kernelPackages and falling back to the last LTS version
             # which ZFS supports, this should gaurantee that ZFS supports the kernel version
             # this is also usually the default `linuxPackages` but im manually specifying it here
@@ -67,7 +67,7 @@
                     settings = {
                         ZED_DEBUG_LOG = "/tmp/zed.debug.log";
                         ZED_EMAIL_ADDR = ["root"];
-                        ZED_EMAIL_PROG = "${pkgs.msmtp}/bin/msmtp";
+                        ZED_EMAIL_PROG = sendmailWrapper;
                         ZED_EMAIL_OPTS = "@ADDRESS@";
                         ZED_NOTIFY_INTERVAL_SECS = 3600;
                         ZED_NOTIFY_VERBOSE = false; # only notify when pool is unhealthy
@@ -90,7 +90,7 @@
                 # -m root : Send mail alerts to root
                 defaults.monitored = "-a -o on -s (S/../.././02|L/../1/./03) -m root";
                 notifications.mail = {
-                    mailer = "${pkgs.msmtp}/bin/msmtp";
+                    mailer = sendmailWrapper;
                 };
             };
             environment.systemPackages = with pkgs; [smartmontools];

@@ -37,6 +37,9 @@
                     immich.dataDir = "/raid/immich";
                     nextcloud.dataDir = "/raid/nextcloud";
                     servers = {
+                        authelia = {
+                            auth.accessLevel = "tenno";
+                        };
                         collabora = {
                             # nextcould still needs work, at the very least it should use LDAP
                             auth.forwardAuth = {
@@ -65,7 +68,7 @@
                             #immich uses OIDC and is public facing so it can stay
                             auth = {
                                 forwardAuth.enable = false;
-                                accessLevel = userGroup;
+                                # accessLevel = userGroup;
                             };
                             dns.domains = mkDNSDomains "immich" [homeDomain];
                         };
@@ -148,7 +151,6 @@
                             auth = {
                                 forwardAuth = {
                                     enable = true;
-                                    hostNames = [publicDomain];
                                 };
                                 accessLevel = userGroup;
                             };

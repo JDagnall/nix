@@ -7,7 +7,7 @@
     ...
 }: {
     flake.modules.nixos.dnsmasq = {config, ...}: let
-        # cfg = config.my.services.dns.dnsmasq;
+        cfg = config.my.services.dns.dnsmasq;
         networkdEnabled = config.networking.useNetworkd;
         resolvedEnabled = config.services.resolved.enable;
         dnsCfg = config.my.services.dns;
@@ -15,9 +15,16 @@
     in {
         key = "my/nixos/dnsmasq";
         imports = with self.modules.nixos; [dns];
-        # options.my = {
-        #     services.dns.dnsmasq = { };
-        # };
+        options.my = {
+            services.dns.dnsmasq = {
+                serveIPv6Records =
+                    lib.mkEnableOption ''
+                        Whether the explicitly specified records should serve ipv6,
+                        this will not apply to forwarded queries. The `filter-AAAA` does that.
+                    ''
+                    // {default = config.networking.enableIPv6;};
+            };
+        };
         config = {
             my.services.dns.type = "dnsmasq";
             warnings = lib.optional (!networkdEnabled) [
@@ -31,7 +38,7 @@
 
                     # can use `/4` or `/6` to specify only ipv4 / ipv6
                     # dnsmasq does not support wildcard expansion
-                    address = map (entry: "/${entry.domain}/${entry.ip}") (lib.filter (entry: !entry.wildcard) dnsCfg.entries);
+                    address = map (entry: "/${entry.domain}/${entry.ip}/${lib.optionalString (!cfg.serveIPv6Records) "/4"}") (lib.filter (entry: !entry.wildcard) dnsCfg.entries);
 
                     no-resolv = true; # we want the configuration in nix not resolv.conf
 

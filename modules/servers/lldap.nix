@@ -65,6 +65,12 @@
                 # to be selective about access for this one
                 reverseProxy = {
                     enable = lib.mkDefault false;
+                    # does not support SSL over HTTP
+                    useSSL = false;
+                    # this is not for HTTP SSL it is for LDAPS, but I cannot put it
+                    # in a another attribute that is not an option. Else it will cause a
+                    # recursion error
+                    SSLCert = config.sops.secrets."lldap/SSLCert".path;
                 };
                 dns.enable = lib.mkDefault false;
                 dashboardIcon = {
@@ -77,13 +83,15 @@
                 };
                 ldapPort = 3890;
                 ldapsPort = 16271;
+                # cant do this it causes a recursion error becuase it is not an option
+                # ldapsSSLCert = config.sops.secrets."lldap/SSLCert".path;
                 ldapHost = "localhost";
                 ldapBaseDN = "dc=${host},dc=lldap";
             };
             sops.secrets = let
                 secretCfg = {
                     sopsFile = "${inputs.secrets}/${host}/lldap.yaml";
-                    owner = serverCfg.user;
+                    # owner = serverCfg.user;
                 };
             in {
                 "lldap/jwtSecret" = secretCfg;

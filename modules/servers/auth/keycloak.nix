@@ -26,7 +26,7 @@
             group =
                 if (keycloakServerCfg.auth.accessLevel != null)
                 then keycloakServerCfg.auth.accessLevel
-                else "admin"; # TODO: should be configured
+                else config.my.servers.auth.defaultAccessLevel;
             hostnames = config.my.servers.publicHostNames;
             hostname = lib.head hostnames;
             keycloakHostname = "keycloak.${hostname}";
@@ -34,14 +34,14 @@
         in {
             my.servers.auth = {
                 type = "keycloak";
-                caddyForwardAuthHandler = {...}: ''
+                caddyForwardAuthHandler = {server, ...}: ''
                     forward_auth https://${oauthServerCfg.host}:${toString oauthServerCfg.port} {
                         transport http {
                             tls
                             tls_trusted_ca_certs ${oauthServerCfg.reverseProxy.SSLCert}
                         }
 
-                        uri /oauth2/auth?allowed_groups=${group}
+                        uri /oauth2/auth?allowed_groups=${server.auth.accessLevel}
                         copy_headers X-Auth-Request-User X-Auth-Request-Email X-Auth-Request-Groups
 
                         @unauthenticated status 401

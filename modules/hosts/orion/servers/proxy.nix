@@ -57,20 +57,19 @@
                     extraHandlers = let
                         # my home domain will be allow listed by remote IP. To prevent spoofing
                         allowed_ips = [
-                            "192.168.1.0/24" # home LAN
-                            "2001:4479:9805:8100::/64"
-                            "fda5:f26b:ce69:0::/64"
+                            "192.168.1.1/24" # home LAN
                             # tailscale allowed devices
                             "100.121.250.78" # orion it still needs to access itself over the domains sometimes
-                            "fd7a:115c:a1e0::b832:fa4e"
                             "127.0.0.1"
+                            # "fd7a:115c:a1e0::b832:fa4e"
                             "100.122.141.66" # lavos
-                            "fd7a:115c:a1e0::7235:8d42"
+                            # "fd7a:115c:a1e0::7235:8d42"
                             "100.98.84.35" # sirius
-                            "fd7a:115c:a1e0::3d01:5428"
+                            # "fd7a:115c:a1e0::3d01:5428"
                             "100.120.14.96" # phone
-                            "fd7a:115c:a1e0::c2a:e61"
+                            # "fd7a:115c:a1e0::c2a:e61"
                         ];
+                        # VPS tailscale IP
                     in [
                         ({hostName, ...}: (
                             if (hostName == homeDomain)

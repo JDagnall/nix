@@ -10,7 +10,7 @@
         config,
         ...
     }: let
-        # cfg = config.my.servers.dns.dnsmasq;
+        cfg = config.my.services.dns.dnsmasq;
         # resolvedEnabled = config.services.resolved.enable;
         networkdEnabled = config.networking.useNetworkd;
         dnsCfg = config.my.services.dns;
@@ -65,7 +65,7 @@
                     localise-queries = true;
                     # can use `/4` or `/6` to specify only ipv4 / ipv6
                     interface-name =
-                        lib.concatMap (interface: map (domain: "${domain},${interface}") localDomains)
+                        lib.concatMap (interface: map (domain: "${domain},${interface}${lib.optionalString (!cfg.serveIPv6Records) "/4"}") localDomains)
                         interfaces;
 
                     # interfaces that dnsmasq will bind to the default route on, meaning it will eat port 53

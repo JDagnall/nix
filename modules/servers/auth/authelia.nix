@@ -253,7 +253,7 @@
                     }
 
                     uri /api/authz/forward-auth
-                    copy_headers X-Auth-Request-User X-Auth-Request-Email X-Auth-Request-Groups
+                    copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
 
                     @unauthenticated status 401
                     handle_response @unauthenticated {
