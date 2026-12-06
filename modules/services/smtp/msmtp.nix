@@ -133,25 +133,26 @@
                     tls = true;
                     tls_starttls = "off";
                 };
-                accounts = lib.mapAttrs' (
-                    name: acc: (
-                        lib.nameValuePair
-                        (
-                            if name == cfg.defaultAccount
-                            then "default"
-                            else name
-                        )
-                        (
-                            (lib.removeAttrs acc ["extraConfig"])
-                            // lib.optionalAttrs acc.auth
-                            {
-                                passwordeval = "cat ${config.sops.secrets."msmtp/accounts/${name}".path}";
-                            }
-                            // acc.extraConfig
+                accounts =
+                    lib.mapAttrs' (
+                        name: acc: (
+                            lib.nameValuePair
+                            (
+                                if name == cfg.defaultAccount
+                                then "default"
+                                else name
+                            )
+                            (
+                                (lib.removeAttrs acc ["extraConfig"])
+                                // lib.optionalAttrs acc.auth
+                                {
+                                    passwordeval = "cat ${config.sops.secrets."msmtp/accounts/${name}".path}";
+                                }
+                                // acc.extraConfig
+                            )
                         )
                     )
-                )
-                cfg.accounts;
+                    cfg.accounts;
             };
         };
     };

@@ -72,7 +72,6 @@
             gh-cli
             nix-index
             pi
-            btop
 
             # SERVICES
             mcp
@@ -112,6 +111,7 @@
                 slack
                 vesktop
                 spotify
+                fluffychat
 
                 # GAMING
                 prismlauncher

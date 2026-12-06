@@ -111,11 +111,11 @@
                 };
             in
                 lib.mkMerge (lib.map (server: {
-                    "auth/oidc/${server.name}/clientID" = secretCfg;
-                    "auth/oidc/${server.name}/clientSecret" = secretCfg;
-                    "auth/oidc/${server.name}/hashedClientSecret" = secretCfg;
-                })
-                oidcClients);
+                        "auth/oidc/${server.name}/clientID" = secretCfg;
+                        "auth/oidc/${server.name}/clientSecret" = secretCfg;
+                        "auth/oidc/${server.name}/hashedClientSecret" = secretCfg;
+                    })
+                    oidcClients);
         };
     };
 }

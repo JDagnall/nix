@@ -10,8 +10,8 @@
         config,
         ...
     }: let
-        compatlib = "xrizer";
-        # compatlib = "opencomposite";
+        # compatlib = "xrizer";
+        compatlib = "opencomposite";
     in {
         config = let
             # cfg = config.my.gaming.vr;
@@ -22,7 +22,7 @@
             };
             services.wivrn = {
                 enable = true;
-                # package = pkgs.wivrn;
+                # package = ;
                 config = {
                     enable = true;
                     json = {

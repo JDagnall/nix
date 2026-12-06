@@ -70,12 +70,13 @@
                     RemainAfterExit = true;
                     # RuntimeDirectory = "syncthing-init";
                     Type = "oneshot";
-                    ExecStart = pkgs.writers.writeBash "add-syncthing-gui-login"
-                    ''
-                        ${pkgs.syncthing}/bin/syncthing generate --gui-user=$(cat ${config.sops.secrets."syncthing/gui-username".path}) \
-                        --gui-password=$(cat ${config.sops.secrets."syncthing/hashed-gui-password".path}) \
-                        --home=${config.services.syncthing.configDir} || echo "Failed to set GUI login for syncthing."
-                    '';
+                    ExecStart =
+                        pkgs.writers.writeBash "add-syncthing-gui-login"
+                        ''
+                            ${pkgs.syncthing}/bin/syncthing generate --gui-user=$(cat ${config.sops.secrets."syncthing/gui-username".path}) \
+                            --gui-password=$(cat ${config.sops.secrets."syncthing/hashed-gui-password".path}) \
+                            --home=${config.services.syncthing.configDir} || echo "Failed to set GUI login for syncthing."
+                        '';
                 };
             };
         };

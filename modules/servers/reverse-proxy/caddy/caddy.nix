@@ -155,24 +155,24 @@
                         # this is a lines type, so I can user mkOrder to decide the handlers
                         # order which can be important in caddy files
                         extraConfig = lib.mkMerge ([
-                            # wants to go somewhere at the bottom because it is the fallthrough case
-                            (lib.mkOrder 1500
-                            ''
-                                handle {
-                                    abort
-                                }
-                            '')
-                        ]
-                        # make the server handlers, these have default prio
-                        ++ (map (server: mkServerHandler server hostName) servers)
-                        # extra handlers can set their prio in the function
-                        ++ (map (handler: handler {inherit hostName;}) cfg.extraHandlers)
-                        # tls config goes near or a the top
-                        ++ (
-                            lib.optional
-                            (cfg.hostNameTLSConfig ? ${hostName})
-                            (lib.mkOrder 500 (mkTLSBlock cfg.hostNameTLSConfig.${hostName}))
-                        ));
+                                # wants to go somewhere at the bottom because it is the fallthrough case
+                                (lib.mkOrder 1500
+                                    ''
+                                        handle {
+                                            abort
+                                        }
+                                    '')
+                            ]
+                            # make the server handlers, these have default prio
+                            ++ (map (server: mkServerHandler server hostName) servers)
+                            # extra handlers can set their prio in the function
+                            ++ (map (handler: handler {inherit hostName;}) cfg.extraHandlers)
+                            # tls config goes near or a the top
+                            ++ (
+                                lib.optional
+                                (cfg.hostNameTLSConfig ? ${hostName})
+                                (lib.mkOrder 500 (mkTLSBlock cfg.hostNameTLSConfig.${hostName}))
+                            ));
                         serverAliases = [hostName]; # the actual hostname without the wildcard. Is important for TLS
                     };
                 in

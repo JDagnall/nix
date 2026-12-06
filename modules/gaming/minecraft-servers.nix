@@ -59,10 +59,11 @@
                     "26.2" = lib.recursiveUpdate defaultServerConfig {
                         enable = cfg."26.2";
                         package = pkgs.fabricServers.fabric-26_2.override (old: {
-                            jre_headless = lib.warnIf (
-                                lib.versions.major old.jre_headless.version == "25"
-                            ) "nix-minecraft is using Java 25, override is now redundant"
-                            pkgs.openjdk25_headless;
+                            jre_headless =
+                                lib.warnIf (
+                                    lib.versions.major old.jre_headless.version == "25"
+                                ) "nix-minecraft is using Java 25, override is now redundant"
+                                pkgs.openjdk25_headless;
                         });
                         openFirewall = true;
                         serverProperties = {

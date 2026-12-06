@@ -172,7 +172,7 @@
                         staged = "^$count";
                     };
                     hostname = {
-                        format = "[$ssh_symbol$hostname]($style)";
+                        format = "[$ssh_symbol$hostname]($style) ";
                     };
                 };
             };

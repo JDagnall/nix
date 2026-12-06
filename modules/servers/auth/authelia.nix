@@ -127,11 +127,12 @@
         config = let
             cfg = config.my.servers.authelia;
             serverCfg = config.my.servers.servers.authelia;
-            authorisationPolicies = builtins.mapAttrs (_: policy: {
-                inherit (policy) default_policy;
-                rules = map (rule: lib.fiterAttrs (_: v: v != null) rule) policy.rules;
-            })
-            cfg.oidc.authorisationPolicies;
+            authorisationPolicies =
+                builtins.mapAttrs (_: policy: {
+                    inherit (policy) default_policy;
+                    rules = map (rule: lib.fiterAttrs (_: v: v != null) rule) policy.rules;
+                })
+                cfg.oidc.authorisationPolicies;
             accessRules = map (rule: lib.filterAttrs (_: v: v != null) rule) cfg.accessRules;
             adminGroup = "admin";
             serverClients = lib.filter (server: server.auth.oidc.enable) (lib.attrValues config.my.servers.servers);
@@ -263,12 +264,12 @@
             '';
             assertions =
                 (lib.concatMap (rule: [
-                    {
-                        assertion = (rule.domain != null) || (rule.domain_regex != null);
-                        message = "One of `domain` or `domain_regex` must be set for authelia ACL rules.";
-                    }
-                ])
-                cfg.accessRules)
+                        {
+                            assertion = (rule.domain != null) || (rule.domain_regex != null);
+                            message = "One of `domain` or `domain_regex` must be set for authelia ACL rules.";
+                        }
+                    ])
+                    cfg.accessRules)
                 ++ (lib.concatMap (name: policy:
                     lib.concatMap (rule: [
                         {

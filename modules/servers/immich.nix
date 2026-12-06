@@ -97,10 +97,10 @@
                         enable = lib.mkDefault true;
                         mkRedirectURIs = {hostNames, ...}:
                             (lib.concatMap (hostName: [
-                                "https://${serverCfg.dns.subdomain}.${hostName}/auth/login"
-                                "https://${serverCfg.dns.subdomain}.${hostName}/user-settings"
-                            ])
-                            hostNames)
+                                    "https://${serverCfg.dns.subdomain}.${hostName}/auth/login"
+                                    "https://${serverCfg.dns.subdomain}.${hostName}/user-settings"
+                                ])
+                                hostNames)
                             ++ ["app.immich:///oauth-callback"];
                     };
                 };

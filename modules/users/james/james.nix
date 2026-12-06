@@ -46,6 +46,7 @@
             home.homeDirectory = "/home/james";
             home.packages = with pkgs; [
                 fd
+                sd
                 ripgrep
                 zip
                 unzip

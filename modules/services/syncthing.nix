@@ -129,19 +129,20 @@ in {
                 "syncthing/cert" = secretSettings;
             };
             systemd.services.syncthing.environment.STNODEFAULTFOLDER = "true"; # Don't create default ~/Sync folder
-            services.syncthing = lib.recursiveUpdate
-            {
-                cert = "${config.sops.secrets."syncthing/cert".path}";
-                key = "${config.sops.secrets."syncthing/key".path}";
-                openDefaultPorts = true; # if running multiple instances, must be false;
-                systemService = true; # auto launch as system service
-                relay.enable = false;
-                settings = {
-                    devices = builtins.mapAttrs (_: device: (mkDevice device tailscaleEnabled)) cfg.devices;
-                    folders = builtins.mapAttrs (_: folder: (mkFolder folder)) cfg.folders;
-                };
-            }
-            commonServiceConfig;
+            services.syncthing =
+                lib.recursiveUpdate
+                {
+                    cert = "${config.sops.secrets."syncthing/cert".path}";
+                    key = "${config.sops.secrets."syncthing/key".path}";
+                    openDefaultPorts = true; # if running multiple instances, must be false;
+                    systemService = true; # auto launch as system service
+                    relay.enable = false;
+                    settings = {
+                        devices = builtins.mapAttrs (_: device: (mkDevice device tailscaleEnabled)) cfg.devices;
+                        folders = builtins.mapAttrs (_: folder: (mkFolder folder)) cfg.folders;
+                    };
+                }
+                commonServiceConfig;
         };
     };
 
@@ -185,24 +186,25 @@ in {
                 "syncthing/cert" = secretSettings;
             };
             systemd.user.services.syncthing.environment.STNODEFAULTFOLDER = "true"; # Don't create default ~/Sync folder
-            services.syncthing = lib.recursiveUpdate
-            {
-                tray.enable = true;
-                guiAddress = "localhost:8384";
-                # guiCredentials = {
-                #     username = config.home.username;
-                #     passwordFile = config.sops.secrets."syncthing.password".path;
-                # };
-                cert = "${config.sops.secrets."syncthing/cert".path}";
-                key = "${config.sops.secrets."syncthing/key".path}";
-                settings = {
-                    devices = builtins.mapAttrs (_: device: (mkDevice device tailscaleEnabled)) cfg.devices;
-                    folders = builtins.mapAttrs (_: folder: (mkFolder folder)) cfg.folders;
-                    options = {
+            services.syncthing =
+                lib.recursiveUpdate
+                {
+                    tray.enable = true;
+                    guiAddress = "localhost:8384";
+                    # guiCredentials = {
+                    #     username = config.home.username;
+                    #     passwordFile = config.sops.secrets."syncthing.password".path;
+                    # };
+                    cert = "${config.sops.secrets."syncthing/cert".path}";
+                    key = "${config.sops.secrets."syncthing/key".path}";
+                    settings = {
+                        devices = builtins.mapAttrs (_: device: (mkDevice device tailscaleEnabled)) cfg.devices;
+                        folders = builtins.mapAttrs (_: folder: (mkFolder folder)) cfg.folders;
+                        options = {
+                        };
                     };
-                };
-            }
-            commonServiceConfig;
+                }
+                commonServiceConfig;
         };
     };
 }
