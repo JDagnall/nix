@@ -8,9 +8,64 @@
         config,
         osConfig,
         ...
-    }: {
+    }: let
+        # just putting this at the top so they are easy to change
+        communityPluginsRev = "7301e1aaeddf3575e8778f208ea0f41f64932046";
+        communityPluginsSha256 = "sha256-621V0VEPZf5YzaLaI99AzjxkskVu+F2WaKTbYX05ApQ=";
+        officialPluginsRev = "4d299c298adda811d188f34f139eb0aa722a4614";
+        officialPluginsSha256 = "sha256-UciP/JwjtaLmFbA068uchjrnXwHeRIFeWnrGg4u97xM=";
+    in {
         imports = with self.modules.homeManager; [desktop stylix-interface];
-        options = {
+        options = let
+            tomlFormat = pkgs.formats.toml {};
+            pluginType = with lib.types;
+                submodule ({
+                    name,
+                    config,
+                    ...
+                }: {
+                    options = {
+                        name = lib.mkOption {
+                            type = str;
+                            default = name;
+                            description = "The name of the plugin, as it is in the plugin id.";
+                        };
+                        author = lib.mkOption {
+                            type = str;
+                            description = "The name of the author, as it is in the plugin id.";
+                        };
+                        id = lib.mkOption {
+                            type = str;
+                            description = "The plugin id as it is specified in the `plugin.toml`.";
+                            default = "${config.author}/${config.name}";
+                        };
+                        directoryName = lib.mkOption {
+                            type = str;
+                            default = config.name;
+                            description = ''
+                                The name of the directory the plugin is in, in the source repo.
+                                If the repo source is set to a custom source (as in not 'official' or 'community'),
+                                this option is ignored.
+                            '';
+                        };
+                        configuration = lib.mkOption {
+                            type = tomlFormat.type;
+                            default = {};
+                            description = "The configuration for the plugin, as would go in `plugin_settings.PLUGIN_ID`.";
+                        };
+                        source = lib.mkOption {
+                            type = oneOf [(enum ["official" "community"]) path];
+                            default = "official";
+                            description = ''
+                                The source of the plugin, this module will grab them from the
+                                official or community repo's automatically. Otherwise it must be
+                                provided a readable path to the root of the repo, that will be symlinked
+                                into the source.
+                            '';
+                        };
+                    };
+                });
+        in {
             my.desktop.noctalia = {
                 systemd.enable = lib.mkEnableOption "Enable systemd unit activation." // {default = true;};
                 autostart.enable = lib.mkEnableOption ''
@@ -21,6 +76,11 @@
                 notificationManager.enable = lib.mkEnableOption "Enable using noctalia as the notification manager.";
                 osd.enable = lib.mkEnableOption "Enable using noctalia as the osd application.";
                 polkitProvider.enable = lib.mkEnableOption "Enable using noctalia as a polkit" // {default = osConfig.security.polkit.enable;};
+                plugins = lib.mkOption {
+                    type = with lib.types; attrsOf pluginType;
+                    default = {};
+                    description = "Plugin configs.";
+                };
             };
         };
         config = let
@@ -292,38 +352,71 @@
                         # shortcuts = [];
                     };
                     hooks = {};
+                    plugins = {
+                        auto_update = "none"; # nix will do this
+                        enabled = map (plugin: plugin.id) (lib.attrValues noctaliaCfg.plugins);
+                        source = let
+                            customPlugins =
+                                lib.filter (plugin: plugin.source != "official" && plugin.source != "community")
+                                (lib.attrValues noctaliaCfg.plugins);
+                            officialPlugins =
+                                lib.filter (plugin: plugin.source == "official")
+                                (lib.attrValues noctaliaCfg.plugins);
+                            communityPlugins =
+                                lib.filter (plugin: plugin.source == "community")
+                                (lib.attrValues noctaliaCfg.plugins);
+                            communityRepo = pkgs.fetchFromGitHub {
+                                owner = "noctalia-dev";
+                                repo = "community-plugins";
+                                rev = communityPluginsRev;
+                                sha256 = communityPluginsSha256;
+                            };
+                            officialRepo = pkgs.fetchFromGitHub {
+                                owner = "noctalia-dev";
+                                repo = "official-plugins";
+                                rev = officialPluginsRev;
+                                sha256 = officialPluginsSha256;
+                            };
+                        in
+                            (lib.optional (officialPlugins != []) {
+                                name = "official-repo-nix";
+                                kind = "path";
+                                location = pkgs.runCommand "noctalia-official-repo-nix" {} ''
+                                    mkdir -p $out
+                                    ${lib.concatMapStringsSep "\n" (p: "cp -r ${officialRepo}/${p.directoryName} $out/") officialPlugins}
+                                '';
+                                enabled = true;
+                            })
+                            ++ (lib.optional (communityPlugins != []) {
+                                name = "community-repo-nix";
+                                kind = "path";
+                                location = pkgs.runCommand "noctalia-community-repo-nix" {} ''
+                                    mkdir -p $out
+                                    ${lib.concatMapStringsSep "\n" (p: "cp -r ${communityRepo}/${p.directoryName} $out/") communityPlugins}
+                                '';
+                                enabled = true;
+                            })
+                            ++ (lib.optional (customPlugins != []) {
+                                name = "custom-plugins-nix";
+                                type = "path";
+                                location = pkgs.linkFarm "noctalia-custom-plugins" (map (plugin: {
+                                    inherit (plugin) name;
+                                    path = plugin.source;
+                                }));
+                                enabled = true;
+                            });
+                    };
+                    plugin_settings =
+                        lib.mapAttrs' (name: plugin: lib.nameValuePair plugin.id plugin.configuration) noctaliaCfg.plugins;
+                    # {
+                    #     "/tailscale" = {
+                    #         compactMode = true;
+                    #  j      terminalCommand = lib.mkIf (config.home.sessionVariables ? TERMINAL) config.home.sessionVariables.TERMINAL;
+                    #     };
+                    # };
                 };
-                # plugins = {
-                # sources = [
-                #     {
-                #         enabled = true;
-                #         name = "Official Noctalia Plugins";
-                #         url = "https://github.com/noctalia-dev/noctalia-plugins";
-                #     }
-                # ];
-                # states = {
-                #     unicode-picker = {
-                #         enabled = true;
-                #         sourceUrl = "https://github.com/noctalia-dev/noctalia-plugins";
-                #     };
-                #     file-search = lib.mkIf config.tools.fd.enable {
-                #         enabled = true;
-                #         sourceUrl = "https://github.com/noctalia-dev/noctalia-plugins";
-                #     };
-                #     tailscale = lib.mkIf osConfig.services.tailscale.enable {
-                #         enabled = true;
-                #         sourceUrl = "https://github.com/noctalia-dev/noctalia-plugins";
-                #     };
-                # };
                 # version = 1;
             };
-            # pluginSettings = {
-            #     tailscale = {
-            #         compactMode = true;
-            #         terminalCommand = lib.mkIf (config.home.sessionVariables ? TERMINAL) config.home.sessionVariables.TERMINAL;
-            #     };
-            # };
-            # };
 
             stylix.targets.noctalia.enable = config.my.stylix.enabled;
         };

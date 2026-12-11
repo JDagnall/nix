@@ -60,14 +60,16 @@
 
                 # GUI
                 vlc
-                zotero
+                # zotero
                 freetube
                 slack
                 vesktop
                 spotify
             ];
             my = {
-                cli-tools.nixLoki.theme = lib.mkForce "catppuccin";
+                cli-tools = {
+                    nixLoki.theme = lib.mkForce "catppuccin";
+                };
             };
         };
     };

@@ -98,24 +98,23 @@
             # users.groups."msmtp".members = lib.mkIf config.msmtp.enable [];
             # TODO: I would like if disko could label the drives and the partitions
             disko.devices = {
-                disk =
-                    lib.mapAttrs (name: disk: {
-                        type = "disk";
-                        device = "/dev/disk/by-id/${disk.id}";
-                        content = {
-                            type = "gpt";
-                            partitions = {
-                                zfs = {
-                                    size = "100%";
-                                    content = {
-                                        type = "zfs";
-                                        pool = "raid";
-                                    };
+                disk = lib.mapAttrs (name: disk: {
+                    type = "disk";
+                    device = "/dev/disk/by-id/${disk.id}";
+                    content = {
+                        type = "gpt";
+                        partitions = {
+                            zfs = {
+                                size = "100%";
+                                content = {
+                                    type = "zfs";
+                                    pool = "raid";
                                 };
                             };
                         };
-                    })
-                    disks;
+                    };
+                })
+                disks;
                 # The configuration here is not really 'declarative' as in it should
                 # change based on the rest of the system configuration. Disko is not
                 # able to update the state of the drives without wiping them.

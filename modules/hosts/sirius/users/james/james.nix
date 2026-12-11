@@ -50,7 +50,6 @@
                     "spotify"
                     "slack"
                     "obsidian"
-                    "firefox"
                 ];
                 services.ollama.models = [
                     # "qwen3.6:27b-coding"

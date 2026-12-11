@@ -8,7 +8,6 @@
             base
             device
 
-            grub
             noctalia-greeter
             sops
             network

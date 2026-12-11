@@ -37,17 +37,17 @@
                 else "." + builtins.head m;
 
             serverDetails = lib.mergeAttrsList (map (server: {
-                    ${server.name} =
-                        {
-                            name = server.name;
-                            icon = "./icons/${server.name}${getFileExt server.dashboardIcon.icon}";
-                            domains = server.reverseProxy.hostNames;
-                        }
-                        // lib.optionalAttrs authEnabled {
-                            accessLevel = server.auth.accessLevel or config.my.servers.auth.defaultAccessLevel;
-                        };
-                })
-                dashboardIcons);
+                ${server.name} =
+                    {
+                        name = server.name;
+                        icon = "./icons/${server.name}${getFileExt server.dashboardIcon.icon}";
+                        domains = server.reverseProxy.hostNames;
+                    }
+                    // lib.optionalAttrs authEnabled {
+                        accessLevel = server.auth.accessLevel or config.my.servers.auth.defaultAccessLevel;
+                    };
+            })
+            dashboardIcons);
             serverDetailsJSONLink = {
                 "${default_http_path}/caddy-dashboard-icons.json" = {
                     text = builtins.toJSON serverDetails;
@@ -59,25 +59,23 @@
             # grabs all the non-nix files from this directory + the json
             web_files = lib.fileset.toList (lib.fileset.fileFilter (file: !file.hasExt "nix") ./.);
 
-            icon_links =
-                map (server: {
-                    "${default_http_path}/icons/${server.name}${getFileExt server.dashboardIcon.icon}" = {
-                        source = server.dashboardIcon.icon;
-                        user = config.services.caddy.user;
-                        group = config.services.caddy.group;
-                    };
-                })
-                dashboardIcons;
+            icon_links = map (server: {
+                "${default_http_path}/icons/${server.name}${getFileExt server.dashboardIcon.icon}" = {
+                    source = server.dashboardIcon.icon;
+                    user = config.services.caddy.user;
+                    group = config.services.caddy.group;
+                };
+            })
+            dashboardIcons;
 
-            web_file_links =
-                map (x: {
-                    "${default_http_path}/${baseNameOf x}" = {
-                        source = x;
-                        user = config.services.caddy.user;
-                        group = config.services.caddy.group;
-                    };
-                })
-                web_files;
+            web_file_links = map (x: {
+                "${default_http_path}/${baseNameOf x}" = {
+                    source = x;
+                    user = config.services.caddy.user;
+                    group = config.services.caddy.group;
+                };
+            })
+            web_files;
         in {
             environment.etc = lib.mergeAttrsList (web_file_links ++ icon_links ++ [serverDetailsJSONLink]);
             my.servers.proxy.caddy.extraHandlers = [

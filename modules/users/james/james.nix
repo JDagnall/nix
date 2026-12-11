@@ -1,5 +1,6 @@
 {
     self,
+    lib,
     inputs,
     ...
 }: {
@@ -53,6 +54,7 @@
                 gzip
                 net-tools
                 file
+                jq
             ];
             my = {};
             # probably always going to keep this here
@@ -89,22 +91,23 @@
             firefox
             screencap-utils
             keepassxc
-            keepmenu
         ];
         config = {
             home.packages = with pkgs; [
                 # GUI
                 pavucontrol
                 seahorse
+
+                # CLI
+                bitwarden-cli
             ];
             home.file.".face" = {
                 enable = true;
                 source = "${inputs.images}/james-face.jpg";
             };
             my = {
-                gui-apps = {
-                    keepassxc.autostart = true;
-                };
+                cli-tools = {};
+                gui-apps = {};
                 desktop = {
                     noctalia = {
                         systemd.enable = true;
@@ -113,6 +116,31 @@
                         notificationManager.enable = true;
                         osd.enable = true;
                         polkitProvider.enable = true;
+                        plugins = {
+                            "tailnet" = {
+                                author = "rylos";
+                                configuration = {
+                                    ssh_username = "james";
+                                    tailscale_bin = "${lib.getExe pkgs.tailscale}";
+                                };
+                                source = "community";
+                            };
+                            "bitwarden" = {
+                                author = "noctalia";
+                                configuration = {
+                                    clear_clipboard_seconds = 60;
+                                };
+                                source = "official";
+                            };
+                            "nixos-updates" = {
+                                author = "dmopp";
+                                source = "community";
+                                configuration = {
+                                    flake_dir = "~/nix";
+                                    notify = false;
+                                };
+                            };
+                        };
                     };
                     hyprland = {
                         binds = [

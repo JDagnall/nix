@@ -88,18 +88,16 @@
             users = let
                 servers = lib.attrValues config.my.servers.servers;
             in {
-                users =
-                    lib.genAttrs'
-                    (lib.unique (lib.filter (user: user != null) (lib.map (server: server.user) servers)))
-                    (user:
-                        lib.nameValuePair user {
-                            isSystemUser = lib.mkDefault true;
-                            group = lib.mkDefault user;
-                        });
-                groups =
-                    lib.genAttrs'
-                    (lib.unique (lib.filter (group: group != null) (lib.map (server: server.group) servers)))
-                    (group: lib.nameValuePair group {});
+                users = lib.genAttrs'
+                (lib.unique (lib.filter (user: user != null) (lib.map (server: server.user) servers)))
+                (user:
+                    lib.nameValuePair user {
+                        isSystemUser = lib.mkDefault true;
+                        group = lib.mkDefault user;
+                    });
+                groups = lib.genAttrs'
+                (lib.unique (lib.filter (group: group != null) (lib.map (server: server.group) servers)))
+                (group: lib.nameValuePair group {});
             };
         };
     };
